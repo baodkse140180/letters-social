@@ -1,13 +1,22 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: #f1f5f9; color: #1e293b; font-family: Arial, sans-serif; }
-.header { background: #2563eb; color: white; text-align: center; padding: 22px; }
+.header { background: #2563eb; color: white; text-align: center; padding: 22px; transition: background-color 0.2s ease; }
+.header:hover { background: #1d4ed8; }
 .header h1 { margin: 0 0 8px; }
 .header p { margin: 0; }
 .page { max-width: 760px; margin: 25px auto; padding: 0 16px; min-height: 65vh; }
-.feed { margin-top: 18px; }
-.post-card { background: white; border-radius: 12px; padding: 18px; margin: 14px 0; box-shadow: 0 2px 8px #0001; }
+@keyframes feedFadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.feed { margin-top: 18px; padding: 14px; border-radius: 14px; border: 1px solid transparent; animation: feedFadeIn 0.3s ease; transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease; }
+.feed:hover { background: #e2e8f055; border-color: #cbd5e1; box-shadow: 0 4px 14px #0001; transform: translateY(-2px); }
+.post-card { background: white; border-radius: 12px; padding: 18px; margin: 14px 0; box-shadow: 0 2px 8px #0001; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.post-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px #0002; }
 .post-meta, .post-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .post-meta span { color: #64748b; font-size: 13px; }
-button { background: #2563eb; color: white; border: 0; border-radius: 8px; padding: 10px 15px; cursor: pointer; }
-button:hover { background: #1d4ed8; }
-.footer { text-align: center; padding: 20px; background: #e2e8f0; }
+button { background: #2563eb; color: white; border: 0; border-radius: 8px; padding: 10px 15px; cursor: pointer; transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease; }
+button:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 4px 10px #2563eb33; }
+button:active { transform: translateY(0); }
+.footer { text-align: center; padding: 20px; background: #e2e8f0; transition: background-color 0.2s ease; }
+.footer:hover { background: #cbd5e1; }

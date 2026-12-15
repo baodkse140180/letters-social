@@ -1,3 +1,4 @@
+import './PostCard.css';
 function PostCard({ post, onLike }) {
   console.log("Render PostCard:", post.id);
   return (
@@ -12,4 +13,6 @@ function PostCard({ post, onLike }) {
     </article>
   );
 }
+
+
 export default PostCard;
