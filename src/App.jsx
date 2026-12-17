@@ -1,38 +1,396 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Header from "./components/Header";
+import PostComposer from "./components/PostComposer";
 import NewsFeed from "./components/NewsFeed";
+import ProfilePage from "./components/ProfilePage";
+import Avatar from "./components/Avatar";
 import Footer from "./components/Footer";
 import { initialPosts } from "./data/posts";
+import { getTotalReactions } from "./data/reactions";
 
 function App() {
-  // Khởi tạo state danh sách bài viết và trạng thái ẩn/hiện bảng tin
   const [posts, setPosts] = useState(initialPosts);
   const [showFeed, setShowFeed] = useState(true);
-  console.log("Render App");
+  const [activeView, setActiveView] = useState("feed");
+  const [activeTab, setActiveTab] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [profile, setProfile] = useState({
+    name: "Bạn",
+    bio: "Thành viên lớp Ứng dụng Web · Đang xây dựng Letters Social với React.",
+    study: "Lớp Ứng dụng Web",
+    location: "Việt Nam",
+    avatar: null,
+    cover: null,
+  });
 
-  // Cập nhật lượt thích bất biến bằng map() và spread operator
-  function handleLike(id) {
-    setPosts(prev => prev.map(post =>
-      post.id === id ? { ...post, likes: post.likes + 1 } : post
-    ));
+  // Thêm bài viết mới (kèm ảnh nếu có) vào đầu danh sách News Feed
+  function handleAddPost({ author, content, tag, image, imageAlt }) {
+    const newPost = {
+      id: Date.now(),
+      author,
+      time: "Vừa xong",
+      tag,
+      content,
+      image: image || null,
+      imageAlt: imageAlt || "",
+      reactions: {},
+      userReaction: null,
+      comments: [],
+    };
+    setPosts((prev) => [newPost, ...prev]);
+    setShowFeed(true);
+    setActiveTab("all");
+    setSearchQuery("");
   }
 
-  // Đồng bộ tiêu đề tab trình duyệt theo số lượng bài viết
+  // Chọn / đổi / bỏ cảm xúc kiểu Facebook bất biến
+  function handleReact(postId, reactionId) {
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== postId) return post;
+
+        const nextReactions = { ...(post.reactions ?? {}) };
+        const current = post.userReaction;
+
+        if (current && nextReactions[current]) {
+          nextReactions[current] = Math.max(0, nextReactions[current] - 1);
+          if (nextReactions[current] === 0) {
+            delete nextReactions[current];
+          }
+        }
+
+        if (current === reactionId) {
+          return {
+            ...post,
+            reactions: nextReactions,
+            userReaction: null,
+          };
+        }
+
+        nextReactions[reactionId] = (nextReactions[reactionId] ?? 0) + 1;
+        return {
+          ...post,
+          reactions: nextReactions,
+          userReaction: reactionId,
+        };
+      })
+    );
+  }
+
+  // Thêm bình luận mới vào bài viết
+  function handleAddComment(postId, comment) {
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.id === postId
+          ? { ...post, comments: [...(post.comments ?? []), comment] }
+          : post
+      )
+    );
+  }
+
+  function handleSelectTab(tabId) {
+    setActiveTab(tabId);
+    setActiveView("feed");
+  }
+
+  function handleSearchChange(value) {
+    setSearchQuery(value);
+    if (value.trim() && activeView === "profile") {
+      setActiveView("feed");
+    }
+  }
+
+  // Đồng bộ tiêu đề tab trình duyệt
   useEffect(() => {
-    document.title = `Letters Social - ${posts.length} bài viết`;
-  }, [posts.length]);
+    document.title =
+      activeView === "profile"
+        ? `${profile.name} · Hồ sơ cá nhân | Letters Social`
+        : `Letters Social - ${posts.length} bài viết`;
+  }, [activeView, profile.name, posts.length]);
+
+  const filteredPosts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    let result = posts;
+
+    if (activeTab === "liked") {
+      result = result.filter((post) => Boolean(post.userReaction));
+    } else if (activeTab === "popular") {
+      result = [...result].sort(
+        (a, b) => getTotalReactions(b.reactions) - getTotalReactions(a.reactions)
+      );
+    }
+
+    if (query) {
+      result = result.filter(
+        (post) =>
+          post.content.toLowerCase().includes(query) ||
+          post.author.toLowerCase().includes(query) ||
+          (post.tag && post.tag.toLowerCase().includes(query))
+      );
+    }
+
+    return result;
+  }, [posts, activeTab, searchQuery]);
+
+  const totalReactions = useMemo(
+    () => posts.reduce((sum, post) => sum + getTotalReactions(post.reactions), 0),
+    [posts]
+  );
+
+  const activeMembers = useMemo(() => {
+    const seen = new Set();
+    return posts
+      .map((post) => post.author)
+      .filter((author) => {
+        if (seen.has(author)) return false;
+        seen.add(author);
+        return true;
+      });
+  }, [posts]);
+
+  const hasActiveFilter = activeTab !== "all" || searchQuery.trim().length > 0;
 
   return (
-    <>
-      <Header />
-      <main className="page">
-        <button onClick={() => setShowFeed(prev => !prev)}>
-          {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
-        </button>
-        {showFeed && <NewsFeed posts={posts} onLike={handleLike} />}
-      </main>
+    <div className="app-shell">
+      <a href="#main-feed" className="skip-link">
+        Chuyển tới nội dung chính
+      </a>
+
+      <Header
+        activeView={activeView}
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
+        onOpenProfile={() => setActiveView("profile")}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        currentUser={profile.name}
+        userAvatar={profile.avatar}
+      />
+
+      {activeView === "profile" ? (
+        <ProfilePage
+          profile={profile}
+          onUpdateProfile={setProfile}
+          posts={posts}
+          onAddPost={handleAddPost}
+          onReact={handleReact}
+          onAddComment={handleAddComment}
+          onBackToFeed={() => setActiveView("feed")}
+        />
+      ) : (
+        <div className="social-layout">
+          {/* Left Navigation Rail */}
+          <aside className="sidebar sidebar-left" aria-label="Lối tắt bảng tin">
+            <div className="sidebar-section">
+              <button
+                type="button"
+                className="sidebar-profile-card"
+                onClick={() => setActiveView("profile")}
+              >
+                <Avatar name={profile.name} src={profile.avatar} />
+                <div className="sidebar-profile-info">
+                  <strong>{profile.name}</strong>
+                  <span>Xem trang cá nhân</span>
+                </div>
+              </button>
+            </div>
+
+            <div className="sidebar-section">
+              <h2 className="sidebar-heading">Khám phá</h2>
+              <ul className="sidebar-nav">
+                <li>
+                  <button
+                    type="button"
+                    className={`sidebar-btn ${activeTab === "all" ? "is-active" : ""}`}
+                    onClick={() => handleSelectTab("all")}
+                  >
+                    <span className="sidebar-icon" aria-hidden="true">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                        <polyline points="9 22 9 12 15 12 15 22" />
+                      </svg>
+                    </span>
+                    Bảng tin chính
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className={`sidebar-btn ${activeTab === "popular" ? "is-active" : ""}`}
+                    onClick={() => handleSelectTab("popular")}
+                  >
+                    <span className="sidebar-icon" aria-hidden="true">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                      </svg>
+                    </span>
+                    Bài viết nổi bật
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className={`sidebar-btn ${activeTab === "liked" ? "is-active" : ""}`}
+                    onClick={() => handleSelectTab("liked")}
+                  >
+                    <span className="sidebar-icon" aria-hidden="true">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
+                      </svg>
+                    </span>
+                    Bài viết đã thích
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div className="sidebar-section">
+              <h2 className="sidebar-heading">Lớp học</h2>
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: "13.5px",
+                  color: "var(--color-ink-muted)",
+                }}
+              >
+                Bảng tin lớp Ứng dụng Web — nơi chia sẻ tiến độ học React và trao đổi nhanh giữa các thành viên.
+              </p>
+            </div>
+          </aside>
+
+          {/* Center News Feed Column */}
+          <main id="main-feed" className="feed-column">
+            <PostComposer
+              currentUser={profile.name}
+              userAvatar={profile.avatar}
+              onChangeUser={(nextName) =>
+                setProfile((prev) => ({ ...prev, name: nextName }))
+              }
+              onAddPost={handleAddPost}
+            />
+
+            <div className="feed-toolbar">
+              <h1 className="feed-title">
+                Bảng tin
+                <span className="feed-count-badge">
+                  {filteredPosts.length} bài viết
+                </span>
+              </h1>
+
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowFeed((prev) => !prev)}
+              >
+                {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
+              </button>
+            </div>
+
+            {showFeed ? (
+              <NewsFeed
+                posts={filteredPosts}
+                currentUser={profile.name}
+                userAvatar={profile.avatar}
+                onReact={handleReact}
+                onAddComment={handleAddComment}
+                hasActiveFilter={hasActiveFilter}
+                onResetFilters={() => {
+                  setActiveTab("all");
+                  setSearchQuery("");
+                }}
+              />
+            ) : (
+              <section className="empty-state" aria-label="Bảng tin đang ẩn">
+                <h3>Bảng tin đang tạm ẩn</h3>
+                <p>
+                  Nhấn &ldquo;Hiện bảng tin&rdquo; hoặc đăng bài viết mới để xem lại danh sách.
+                </p>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => setShowFeed(true)}
+                >
+                  Hiện bảng tin
+                </button>
+              </section>
+            )}
+          </main>
+
+          {/* Right Community Rail */}
+          <aside className="sidebar sidebar-right" aria-label="Thông tin cộng đồng">
+            <div className="sidebar-section">
+              <h2 className="sidebar-heading">Hoạt động</h2>
+              <div className="stats-grid">
+                <div className="stat-tile">
+                  <span className="stat-value">{posts.length}</span>
+                  <span className="stat-label">Bài viết</span>
+                </div>
+                <div className="stat-tile">
+                  <span className="stat-value">{totalReactions}</span>
+                  <span className="stat-label">Cảm xúc</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="sidebar-section">
+              <h2 className="sidebar-heading">
+                Bạn bè ({activeMembers.length})
+              </h2>
+              <ul className="member-list">
+                {activeMembers.map((member) => {
+                  const isMe =
+                    member.trim().toLowerCase() ===
+                    profile.name.trim().toLowerCase();
+                  return (
+                    <li key={member} className="member-item">
+                      <span className="member-status-wrap">
+                        <Avatar
+                          name={member}
+                          size="sm"
+                          src={isMe ? profile.avatar : undefined}
+                        />
+                        <span className="status-dot" aria-hidden="true" />
+                      </span>
+                      <span>{member}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </aside>
+        </div>
+      )}
+
       <Footer />
-    </>
+    </div>
   );
 }
+
 export default App;
