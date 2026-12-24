@@ -25,6 +25,9 @@ function App() {
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTopic, setSelectedTopic] = useState("Tất cả");
+  // Conditional Rendering: ẩn/hiện Form đăng bài và lọc bài đã thích
+  const [showForm, setShowForm] = useState(true);
+  const [likedOnly, setLikedOnly] = useState(false);
   // State cho GET (tải bài viết) và POST (gửi bài viết)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -96,6 +99,7 @@ function App() {
       setActiveTab("all");
       setSearchQuery("");
       setSelectedTopic("Tất cả");
+      setLikedOnly(false);
       return true;
     } catch (err) {
       setSendError(err.message);
@@ -186,6 +190,11 @@ function App() {
       result = result.filter((post) => post.tag === selectedTopic);
     }
 
+    // Chỉ giữ bài đã thích (đã thả cảm xúc) khi bật checkbox
+    if (likedOnly) {
+      result = result.filter((post) => Boolean(post.userReaction));
+    }
+
     if (query) {
       result = result.filter(
         (post) =>
@@ -196,7 +205,7 @@ function App() {
     }
 
     return result;
-  }, [posts, activeTab, searchQuery, selectedTopic]);
+  }, [posts, activeTab, searchQuery, selectedTopic, likedOnly]);
 
   // Đếm số bài lấy từ API và số bài cục bộ
   const apiCount = posts.filter((post) => String(post.id).startsWith("api-")).length;
@@ -221,7 +230,16 @@ function App() {
   const hasActiveFilter =
     activeTab !== "all" ||
     searchQuery.trim().length > 0 ||
-    selectedTopic !== "Tất cả";
+    selectedTopic !== "Tất cả" ||
+    likedOnly;
+
+  // Xóa bộ lọc: đưa tất cả bộ lọc về mặc định
+  function handleClearFilters() {
+    setActiveTab("all");
+    setSearchQuery("");
+    setSelectedTopic("Tất cả");
+    setLikedOnly(false);
+  }
 
   return (
     <div className="app-shell">
@@ -361,6 +379,16 @@ function App() {
 
           {/* Center News Feed Column */}
           <main id="main-feed" className="feed-column">
+            {/* ? : chọn nhãn nút; && quyết định có render Form hay không */}
+            <button
+              type="button"
+              className="btn-secondary form-toggle-btn"
+              onClick={() => setShowForm((v) => !v)}
+            >
+              {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
+            </button>
+
+            {showForm && (
             <PostComposer
               currentUser={profile.name}
               userAvatar={profile.avatar}
@@ -370,6 +398,7 @@ function App() {
               onAddPost={handleAddPost}
               sending={sending}
             />
+            )}
 
             {sending && <p className="api-status" role="status">Đang gửi bài viết...</p>}
             {sendError && (
@@ -416,6 +445,23 @@ function App() {
                   <option key={topic}>{topic}</option>
                 ))}
               </select>
+              <label className="liked-only-label">
+                <input
+                  type="checkbox"
+                  checked={likedOnly}
+                  onChange={(e) => setLikedOnly(e.target.checked)}
+                />
+                Chỉ xem bài đã thích
+              </label>
+              {/* Chỉ hiện nút Xóa bộ lọc khi có ít nhất một bộ lọc đang bật */}
+              {hasActiveFilter && (
+                <button type="button" className="btn-secondary" onClick={handleClearFilters}>
+                  Xóa bộ lọc
+                </button>
+              )}
+              <span className="feed-visible-count">
+                Đang hiển thị {filteredPosts.length}/{posts.length} bài viết
+              </span>
               {!loading && (
                 <span className="feed-source-count">
                   {apiCount > 0
@@ -442,11 +488,7 @@ function App() {
                 onReact={handleReact}
                 onAddComment={handleAddComment}
                 hasActiveFilter={hasActiveFilter}
-                onResetFilters={() => {
-                  setActiveTab("all");
-                  setSearchQuery("");
-                  setSelectedTopic("Tất cả");
-                }}
+                onResetFilters={handleClearFilters}
               />
             ) : (
               <section className="empty-state" aria-label="Bảng tin đang ẩn">

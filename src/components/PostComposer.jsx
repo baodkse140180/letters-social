@@ -149,7 +149,12 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost, sendin
   // Submit async: chờ POST xong, chỉ reset Form khi gửi thành công
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!canSubmit || sending) return;
+    if (sending) return;
+    // Validation: không cho đăng bài rỗng
+    if (!canSubmit) {
+      setError("Vui lòng nhập nội dung hoặc chọn ảnh trước khi đăng.");
+      return;
+    }
 
     const trimmedContent = content.trim();
     const trimmedAuthor = currentUser.trim() || "Thành viên mới";
@@ -365,7 +370,7 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost, sendin
         <button
           type="submit"
           className="btn-post-submit"
-          disabled={!canSubmit || sending}
+          disabled={sending}
         >
           {sending ? "Đang gửi..." : "Đăng"}
         </button>

@@ -9,14 +9,15 @@ function NewsFeed({
   onResetFilters,
   hasActiveFilter,
 }) {
+  // if trước return: bảng tin trống thì hiện thông báo thay cho danh sách
   if (posts.length === 0) {
     return (
-      <section className="empty-state" aria-label="Bảng tin trống">
-        <h3>Không có bài viết nào phù hợp</h3>
+      <section className="empty-state empty-feed" aria-label="Bảng tin trống">
+        <h3>Chưa có bài viết nào. Hãy đăng bài đầu tiên!</h3>
         <p>
           {hasActiveFilter
-            ? "Thử xóa bộ lọc tìm kiếm hoặc chuyển về tab Bảng tin."
-            : "Hãy là người đầu tiên chia sẻ bài viết lên bảng tin."}
+            ? "Không có bài viết phù hợp với bộ lọc hiện tại."
+            : "Bảng tin đang trống."}
         </p>
         {hasActiveFilter && (
           <button
