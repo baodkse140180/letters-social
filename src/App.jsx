@@ -7,6 +7,16 @@ import Avatar from "./components/Avatar";
 import Footer from "./components/Footer";
 import { initialPosts } from "./data/posts";
 import { getTotalReactions } from "./data/reactions";
+import { getPosts, sendPost } from "./services/postService";
+
+const TOPICS = ["Tất cả", "Chia sẻ", "Học tập", "Hỏi đáp", "Cảm xúc", "Công nghệ"];
+
+// Gộp bài API vào danh sách hiện có, bỏ qua bài trùng id (tránh thêm trùng khi tải lại)
+function mergeApiPosts(current, apiPosts) {
+  const existingIds = new Set(current.map((post) => post.id));
+  const freshPosts = apiPosts.filter((post) => !existingIds.has(post.id));
+  return [...current, ...freshPosts];
+}
 
 function App() {
   const [posts, setPosts] = useState(initialPosts);
@@ -14,6 +24,13 @@ function App() {
   const [activeView, setActiveView] = useState("feed");
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedTopic, setSelectedTopic] = useState("Tất cả");
+  // State cho GET (tải bài viết) và POST (gửi bài viết)
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloading, setReloading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const [profile, setProfile] = useState({
     name: "Bạn",
     bio: "Thành viên lớp Ứng dụng Web · Đang xây dựng Letters Social với React.",
@@ -23,24 +40,69 @@ function App() {
     cover: null,
   });
 
-  // Thêm bài viết mới (kèm ảnh nếu có) vào đầu danh sách News Feed
-  function handleAddPost({ author, content, tag, image, imageAlt }) {
-    const newPost = {
-      id: Date.now(),
-      author,
-      time: "Vừa xong",
-      tag,
-      content,
-      image: image || null,
-      imageAlt: imageAlt || "",
-      reactions: {},
-      userReaction: null,
-      comments: [],
-    };
-    setPosts((prev) => [newPost, ...prev]);
-    setShowFeed(true);
-    setActiveTab("all");
-    setSearchQuery("");
+  // GET bài viết từ API khi App mount; cleanup hủy request bằng AbortController
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadPosts() {
+      try {
+        setLoading(true);
+        setError("");
+        const apiPosts = await getPosts(controller.signal);
+        setPosts((current) => mergeApiPosts(current, apiPosts));
+      } catch (err) {
+        if (err.name !== "AbortError") setError(err.message);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    loadPosts();
+    return () => controller.abort();
+  }, []);
+
+  // Nút "Tải lại từ API": có loading riêng, không thêm trùng bài API
+  async function handleReload() {
+    try {
+      setReloading(true);
+      setError("");
+      const apiPosts = await getPosts();
+      setPosts((current) => mergeApiPosts(current, apiPosts));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setReloading(false);
+    }
+  }
+
+  // POST bài viết khi người dùng submit; trả về true nếu thành công để Form tự reset
+  async function handleAddPost({ author, content, tag, image, imageAlt }) {
+    try {
+      setSending(true);
+      setSendError("");
+      await sendPost({ content, tag });
+      const localPost = {
+        id: `local-${Date.now()}`,
+        author,
+        time: "Vừa xong",
+        tag,
+        content,
+        image: image || null,
+        imageAlt: imageAlt || "",
+        reactions: {},
+        userReaction: null,
+        comments: [],
+      };
+      setPosts((prev) => [localPost, ...prev]);
+      setShowFeed(true);
+      setActiveTab("all");
+      setSearchQuery("");
+      setSelectedTopic("Tất cả");
+      return true;
+    } catch (err) {
+      setSendError(err.message);
+      return false;
+    } finally {
+      setSending(false);
+    }
   }
 
   // Chọn / đổi / bỏ cảm xúc kiểu Facebook bất biến
@@ -120,6 +182,10 @@ function App() {
       );
     }
 
+    if (selectedTopic !== "Tất cả") {
+      result = result.filter((post) => post.tag === selectedTopic);
+    }
+
     if (query) {
       result = result.filter(
         (post) =>
@@ -130,7 +196,11 @@ function App() {
     }
 
     return result;
-  }, [posts, activeTab, searchQuery]);
+  }, [posts, activeTab, searchQuery, selectedTopic]);
+
+  // Đếm số bài lấy từ API và số bài cục bộ
+  const apiCount = posts.filter((post) => String(post.id).startsWith("api-")).length;
+  const localCount = posts.length - apiCount;
 
   const totalReactions = useMemo(
     () => posts.reduce((sum, post) => sum + getTotalReactions(post.reactions), 0),
@@ -148,7 +218,10 @@ function App() {
       });
   }, [posts]);
 
-  const hasActiveFilter = activeTab !== "all" || searchQuery.trim().length > 0;
+  const hasActiveFilter =
+    activeTab !== "all" ||
+    searchQuery.trim().length > 0 ||
+    selectedTopic !== "Tất cả";
 
   return (
     <div className="app-shell">
@@ -173,6 +246,7 @@ function App() {
           onUpdateProfile={setProfile}
           posts={posts}
           onAddPost={handleAddPost}
+          sending={sending}
           onReact={handleReact}
           onAddComment={handleAddComment}
           onBackToFeed={() => setActiveView("feed")}
@@ -294,7 +368,15 @@ function App() {
                 setProfile((prev) => ({ ...prev, name: nextName }))
               }
               onAddPost={handleAddPost}
+              sending={sending}
             />
+
+            {sending && <p className="api-status" role="status">Đang gửi bài viết...</p>}
+            {sendError && (
+              <p className="api-status api-error" role="alert">
+                {sendError}. Nội dung vẫn được giữ, hãy thử lại.
+              </p>
+            )}
 
             <div className="feed-toolbar">
               <h1 className="feed-title">
@@ -304,14 +386,53 @@ function App() {
                 </span>
               </h1>
 
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setShowFeed((prev) => !prev)}
-              >
-                {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
-              </button>
+              <div className="feed-toolbar-actions">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleReload}
+                  disabled={reloading || loading}
+                >
+                  {reloading ? "Đang tải lại..." : "Tải lại từ API"}
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setShowFeed((prev) => !prev)}
+                >
+                  {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
+                </button>
+              </div>
             </div>
+
+            <div className="feed-filters">
+              <label htmlFor="topic-filter">Chủ đề:</label>
+              <select
+                id="topic-filter"
+                value={selectedTopic}
+                onChange={(e) => setSelectedTopic(e.target.value)}
+              >
+                {TOPICS.map((topic) => (
+                  <option key={topic}>{topic}</option>
+                ))}
+              </select>
+              {!loading && (
+                <span className="feed-source-count">
+                  {apiCount > 0
+                    ? `${apiCount} bài từ API · ${localCount} bài cục bộ`
+                    : `${localCount} bài cục bộ (chưa có bài từ API)`}
+                </span>
+              )}
+            </div>
+
+            {loading && (
+              <p className="api-status" role="status">Đang tải bài viết từ API...</p>
+            )}
+            {error && (
+              <p className="api-status api-error" role="alert">
+                {error}. Đang dùng dữ liệu mẫu.
+              </p>
+            )}
 
             {showFeed ? (
               <NewsFeed
@@ -324,6 +445,7 @@ function App() {
                 onResetFilters={() => {
                   setActiveTab("all");
                   setSearchQuery("");
+                  setSelectedTopic("Tất cả");
                 }}
               />
             ) : (

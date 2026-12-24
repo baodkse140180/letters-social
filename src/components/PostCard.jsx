@@ -15,7 +15,13 @@ function PostCard({ post, currentUser, userAvatar, onReact, onAddComment }) {
   const [commentText, setCommentText] = useState("");
   const [copied, setCopied] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const closeTimerRef = useRef(null);
+
+  // Bài dài hơn 120 ký tự sẽ có nút Xem thêm / Thu gọn
+  const isLong = (post.content ?? "").length > 120;
+  const displayContent =
+    isLong && !expanded ? post.content.slice(0, 120).trimEnd() + "..." : post.content;
 
   const comments = post.comments ?? [];
   const totalReactions = getTotalReactions(post.reactions);
@@ -116,7 +122,20 @@ function PostCard({ post, currentUser, userAvatar, onReact, onAddComment }) {
         {post.tag && <span className="post-tag-pill">{post.tag}</span>}
       </div>
 
-      {post.content && <p className="post-content">{post.content}</p>}
+      {post.content && (
+        <p className="post-content">
+          {displayContent}
+          {isLong && (
+            <button
+              type="button"
+              className="post-more-btn"
+              onClick={() => setExpanded((prev) => !prev)}
+            >
+              {expanded ? "Thu gọn" : "Xem thêm"}
+            </button>
+          )}
+        </p>
+      )}
 
       {post.image && (
         <figure className="post-media">

@@ -1,17 +1,115 @@
 import { useRef, useState } from "react";
 import Avatar from "./Avatar";
 
-const POST_TAGS = ["Chia sẻ", "Học tập", "Hỏi đáp", "Cảm xúc"];
+const POST_TYPES = [
+  {
+    id: "Chia sẻ",
+    label: "Chia sẻ",
+    color: "#1877F2",
+    softBg: "#E7F1FE",
+    icon: (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    ),
+  },
+  {
+    id: "Học tập",
+    label: "Học tập",
+    color: "#0EA5E9",
+    softBg: "#E0F2FE",
+    icon: (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+        <path d="M6 12v5c3 3 9 3 12 0v-5" />
+      </svg>
+    ),
+  },
+  {
+    id: "Hỏi đáp",
+    label: "Hỏi đáp",
+    color: "#F04438",
+    softBg: "#FEE4E2",
+    icon: (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+    ),
+  },
+  {
+    id: "Cảm xúc",
+    label: "Cảm xúc",
+    color: "#F59E0B",
+    softBg: "#FEF3C7",
+    icon: (
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+        <line x1="9" y1="9" x2="9.01" y2="9" />
+        <line x1="15" y1="9" x2="15.01" y2="9" />
+      </svg>
+    ),
+  },
+];
+
 const MAX_LENGTH = 500;
 const MAX_IMAGE_SIZE_MB = 10;
 
-function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost }) {
+function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost, sending = false }) {
   const [content, setContent] = useState("");
   const [selectedTag, setSelectedTag] = useState("Chia sẻ");
   const [imagePreview, setImagePreview] = useState(null);
   const [imageName, setImageName] = useState("");
   const [error, setError] = useState("");
   const fileInputRef = useRef(null);
+
+  const canSubmit = content.trim().length > 0 || Boolean(imagePreview);
+  const activeType = POST_TYPES.find((item) => item.id === selectedTag);
 
   function handleImageSelect(event) {
     const file = event.target.files?.[0];
@@ -48,17 +146,15 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost }) {
     }
   }
 
-  function handleSubmit(event) {
+  // Submit async: chờ POST xong, chỉ reset Form khi gửi thành công
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (!canSubmit || sending) return;
+
     const trimmedContent = content.trim();
     const trimmedAuthor = currentUser.trim() || "Thành viên mới";
 
-    if (!trimmedContent && !imagePreview) {
-      setError("Vui lòng nhập nội dung hoặc chọn một bức ảnh trước khi đăng.");
-      return;
-    }
-
-    onAddPost({
+    const success = await onAddPost({
       author: trimmedAuthor,
       content: trimmedContent,
       tag: selectedTag,
@@ -66,24 +162,29 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost }) {
       imageAlt: imageName || `Ảnh đính kèm của ${trimmedAuthor}`,
     });
 
+    // POST lỗi: giữ nguyên nội dung để người dùng thử lại
+    if (success === false) return;
+
     setContent("");
     handleRemoveImage();
     setError("");
   }
 
   function handleKeyDown(event) {
-    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && canSubmit) {
       handleSubmit(event);
     }
   }
 
   return (
     <section className="composer-card" aria-label="Tạo bài viết mới">
+      <div className="composer-top-title">Tạo bài viết</div>
+
       <form onSubmit={handleSubmit} noValidate>
         <div className="composer-header">
           <Avatar name={currentUser || "Bạn"} src={userAvatar} />
           <div className="composer-author-wrap">
-            <label htmlFor="composer-author" className="composer-label">
+            <label htmlFor="composer-author" className="sr-only">
               Đăng với tên
             </label>
             <input
@@ -95,6 +196,37 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost }) {
               placeholder="Nhập tên của bạn..."
               maxLength={40}
             />
+            <div className="composer-meta-pills">
+              <span className="composer-meta-pill">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="2" y1="12" x2="22" y2="12" />
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+                Công khai
+              </span>
+              {activeType && (
+                <span
+                  className="composer-meta-pill composer-type-badge"
+                  style={{
+                    color: activeType.color,
+                    backgroundColor: activeType.softBg,
+                  }}
+                >
+                  Chủ đề: {activeType.label}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -103,7 +235,7 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost }) {
         </label>
         <textarea
           id="composer-content"
-          className="composer-textarea"
+          className="composer-textarea composer-textarea-clean"
           placeholder={`${currentUser || "Bạn"} ơi, bạn đang nghĩ gì thế?`}
           value={content}
           onChange={(e) => {
@@ -116,6 +248,12 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost }) {
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "composer-error" : undefined}
         />
+
+        <div className="composer-submeta">
+          <span className="char-counter" aria-live="polite">
+            {content.length}/{MAX_LENGTH}
+          </span>
+        </div>
 
         {imagePreview && (
           <div className="composer-image-preview">
@@ -150,8 +288,15 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost }) {
           </p>
         )}
 
-        <div className="composer-toolbar">
-          <div className="composer-tools-left">
+        {/* Facebook-style "Thêm vào bài viết của bạn" bordered bar */}
+        <div className="composer-addon-bar">
+          <span className="composer-addon-label">Thêm vào bài viết của bạn</span>
+
+          <div
+            className="composer-addon-icons"
+            role="group"
+            aria-label="Thêm ảnh và chọn chủ đề bài viết"
+          >
             <input
               ref={fileInputRef}
               id="composer-image-input"
@@ -162,16 +307,22 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost }) {
             />
             <button
               type="button"
-              className={`photo-upload-btn ${imagePreview ? "has-image" : ""}`}
+              className={`addon-icon-btn ${imagePreview ? "is-active" : ""}`}
+              style={{
+                "--addon-color": "#22A06B",
+                "--addon-bg": "#DCFCE7",
+              }}
+              aria-label={imagePreview ? "Đổi ảnh đính kèm" : "Thêm ảnh"}
+              title={imagePreview ? "Đổi ảnh" : "Ảnh"}
               onClick={() => fileInputRef.current?.click()}
             >
               <svg
-                width="18"
-                height="18"
+                width="20"
+                height="20"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="2.1"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
@@ -180,47 +331,44 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost }) {
                 <circle cx="8.5" cy="8.5" r="1.5" />
                 <polyline points="21 15 16 10 5 21" />
               </svg>
-              {imagePreview ? "Đổi ảnh" : "Thêm ảnh"}
+              <span className="addon-tooltip">
+                {imagePreview ? "Đổi ảnh" : "Ảnh"}
+              </span>
             </button>
 
-            <div className="composer-tags" role="group" aria-label="Chủ đề bài viết">
-              {POST_TAGS.map((tag) => (
+            <span className="addon-divider" aria-hidden="true" />
+
+            {POST_TYPES.map((type) => {
+              const isSelected = selectedTag === type.id;
+              return (
                 <button
-                  key={tag}
+                  key={type.id}
                   type="button"
-                  className={`tag-chip ${selectedTag === tag ? "is-selected" : ""}`}
-                  aria-pressed={selectedTag === tag}
-                  onClick={() => setSelectedTag(tag)}
+                  className={`addon-icon-btn ${isSelected ? "is-active" : ""}`}
+                  style={{
+                    "--addon-color": type.color,
+                    "--addon-bg": type.softBg,
+                  }}
+                  aria-label={`Chủ đề ${type.label}`}
+                  aria-pressed={isSelected}
+                  title={type.label}
+                  onClick={() => setSelectedTag(type.id)}
                 >
-                  {tag}
+                  {type.icon}
+                  <span className="addon-tooltip">{type.label}</span>
                 </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="composer-submit-group">
-            <span className="char-counter" aria-live="polite">
-              {content.length}/{MAX_LENGTH}
-            </span>
-            <button type="submit" className="btn-primary">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <line x1="22" y1="2" x2="11" y2="13" />
-                <polygon points="22 2 15 22 11 13 2 9 22 2" />
-              </svg>
-              Đăng bài
-            </button>
+              );
+            })}
           </div>
         </div>
+
+        <button
+          type="submit"
+          className="btn-post-submit"
+          disabled={!canSubmit || sending}
+        >
+          {sending ? "Đang gửi..." : "Đăng"}
+        </button>
       </form>
     </section>
   );

@@ -15,6 +15,7 @@ function ProfilePage({
   onUpdateProfile,
   posts,
   onAddPost,
+  sending,
   onReact,
   onAddComment,
   onBackToFeed,
@@ -440,6 +441,7 @@ function ProfilePage({
                 onUpdateProfile({ ...profile, name: nextName })
               }
               onAddPost={onAddPost}
+              sending={sending}
             />
 
             {userPosts.length > 0 ? (

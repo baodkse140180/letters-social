@@ -6,7 +6,7 @@ export const initialPosts = [
     tag: "Học tập",
     content: "Hôm nay bắt đầu học React!",
     image: null,
-    reactions: { like: 3, love: 1 },
+    reactions: { like: 100},
     userReaction: null,
     comments: [],
   },
