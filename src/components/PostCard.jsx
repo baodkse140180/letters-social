@@ -137,6 +137,13 @@ function PostCard({ post, currentUser, userAvatar, onReact, onAddComment }) {
         </p>
       )}
 
+      {/* Chỉ hiện khi bài viết có vị trí đính kèm từ bản đồ */}
+      {post.location && (
+        <p className="post-location">
+          📍 Có vị trí đính kèm ({post.location.lat.toFixed(5)}, {post.location.lng.toFixed(5)})
+        </p>
+      )}
+
       {post.image && (
         <figure className="post-media">
           <img

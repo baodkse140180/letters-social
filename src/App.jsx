@@ -5,6 +5,7 @@ import NewsFeed from "./components/NewsFeed";
 import ProfilePage from "./components/ProfilePage";
 import Avatar from "./components/Avatar";
 import Footer from "./components/Footer";
+import MapView from "./components/MapView";
 import { initialPosts } from "./data/posts";
 import { getTotalReactions } from "./data/reactions";
 import { getPosts, sendPost } from "./services/postService";
@@ -28,6 +29,10 @@ function App() {
   // Conditional Rendering: ẩn/hiện Form đăng bài và lọc bài đã thích
   const [showForm, setShowForm] = useState(true);
   const [likedOnly, setLikedOnly] = useState(false);
+  // Bản đồ: ẩn/hiện, vị trí đang chọn và vị trí gắn vào bài đăng tiếp theo
+  const [showMap, setShowMap] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [postLocation, setPostLocation] = useState(null);
   // State cho GET (tải bài viết) và POST (gửi bài viết)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -93,8 +98,11 @@ function App() {
         reactions: {},
         userReaction: null,
         comments: [],
+        // Vị trí đính kèm chỉ nằm trong React State (JSONPlaceholder không lưu)
+        location: postLocation,
       };
       setPosts((prev) => [localPost, ...prev]);
+      setPostLocation(null);
       setShowFeed(true);
       setActiveTab("all");
       setSearchQuery("");
@@ -379,14 +387,65 @@ function App() {
 
           {/* Center News Feed Column */}
           <main id="main-feed" className="feed-column">
-            {/* ? : chọn nhãn nút; && quyết định có render Form hay không */}
-            <button
-              type="button"
-              className="btn-secondary form-toggle-btn"
-              onClick={() => setShowForm((v) => !v)}
-            >
-              {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
-            </button>
+            <div className="main-toolbar">
+              {/* ? : chọn nhãn nút; && quyết định có render Form hay không */}
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowForm((v) => !v)}
+              >
+                {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setShowMap((v) => !v)}
+              >
+                {showMap ? "Ẩn bản đồ" : "Hiện bản đồ"}
+              </button>
+            </div>
+
+            {/* showMap = false thì MapView unmount, cleanup gọi map.remove() */}
+            {showMap && (
+              <section className="map-panel">
+                <h2>Bản đồ cộng đồng Letters Social Mini</h2>
+                <MapView onLocationChange={setSelectedLocation} />
+                {selectedLocation ? (
+                  <div className="map-selected">
+                    <p>
+                      Đã chọn: {selectedLocation.lat.toFixed(5)},{" "}
+                      {selectedLocation.lng.toFixed(5)}
+                    </p>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => {
+                        setPostLocation(selectedLocation);
+                        setShowForm(true);
+                      }}
+                    >
+                      Sử dụng vị trí này cho bài đăng
+                    </button>
+                  </div>
+                ) : (
+                  <p>Nhấn vào bản đồ để chọn vị trí.</p>
+                )}
+              </section>
+            )}
+
+            {postLocation && (
+              <p className="api-status location-attached">
+                📍 Bài đăng tiếp theo sẽ gắn vị trí {postLocation.lat.toFixed(5)},{" "}
+                {postLocation.lng.toFixed(5)}
+                <button
+                  type="button"
+                  className="post-more-btn"
+                  onClick={() => setPostLocation(null)}
+                >
+                  Bỏ vị trí
+                </button>
+              </p>
+            )}
 
             {showForm && (
             <PostComposer
