@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import Avatar from "./Avatar";
+import MapView from "./MapView";
 
 const POST_TYPES = [
   {
@@ -107,15 +108,16 @@ function PostComposer({
   onAddPost,
   sending = false,
   attachedLocation = null,
+  onAttachLocation,
   onClearLocation,
-  onToggleMap,
-  showMap = false,
 }) {
   const [content, setContent] = useState("");
   const [selectedTag, setSelectedTag] = useState("Chia sẻ");
   const [imagePreview, setImagePreview] = useState(null);
   const [imageName, setImageName] = useState("");
   const [error, setError] = useState("");
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [draftLocation, setDraftLocation] = useState(null);
   const fileInputRef = useRef(null);
 
   const canSubmit = content.trim().length > 0 || Boolean(imagePreview);
@@ -175,6 +177,7 @@ function PostComposer({
       tag: selectedTag,
       image: imagePreview,
       imageAlt: imageName || `Ảnh đính kèm của ${trimmedAuthor}`,
+      location: attachedLocation || draftLocation || null,
     });
 
     // POST lỗi: giữ nguyên nội dung để người dùng thử lại
@@ -182,6 +185,8 @@ function PostComposer({
 
     setContent("");
     handleRemoveImage();
+    setShowLocationPicker(false);
+    setDraftLocation(null);
     setError("");
   }
 
@@ -370,25 +375,24 @@ function PostComposer({
               </span>
             </button>
 
-            {onToggleMap && (
-              <button
-                type="button"
-                className={`addon-icon-btn ${showMap || attachedLocation ? "is-active" : ""}`}
-                style={{
-                  "--addon-color": "#E63946",
-                  "--addon-bg": "#FEE2E2",
-                }}
-                aria-label={showMap ? "Ẩn bản đồ check-in" : "Check-in vị trí trên bản đồ"}
-                title="Check-in vị trí"
-                onClick={onToggleMap}
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                  <circle cx="12" cy="10" r="3" />
-                </svg>
-                <span className="addon-tooltip">Check-in</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className={`addon-icon-btn ${showLocationPicker || attachedLocation ? "is-active" : ""}`}
+              style={{
+                "--addon-color": "#E63946",
+                "--addon-bg": "#FEE2E2",
+              }}
+              aria-label={showLocationPicker ? "Đóng bản đồ check-in" : "Chọn vị trí trên bản đồ"}
+              aria-expanded={showLocationPicker}
+              title="Check-in vị trí"
+              onClick={() => setShowLocationPicker((v) => !v)}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span className="addon-tooltip">Check-in</span>
+            </button>
 
             <span className="addon-divider" aria-hidden="true" />
 
@@ -415,6 +419,56 @@ function PostComposer({
             })}
           </div>
         </div>
+
+        {/* Bản đồ check-in ngay trong khung đăng bài */}
+        {showLocationPicker && (
+          <div className="composer-map-box">
+            <div className="composer-map-head">
+              <strong>📍 Chọn vị trí đính kèm bài đăng</strong>
+              <button
+                type="button"
+                className="map-close-btn"
+                aria-label="Đóng chọn vị trí"
+                onClick={() => setShowLocationPicker(false)}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+            <MapView
+              onLocationChange={(loc) => {
+                setDraftLocation(loc);
+                onAttachLocation?.(loc);
+              }}
+            />
+            <div className="composer-map-foot">
+              {attachedLocation || draftLocation ? (
+                <>
+                  <span className="map-coords-pill">
+                    <span className="map-coords-dot" aria-hidden="true" />
+                    Đã chọn: {(attachedLocation || draftLocation).lat.toFixed(5)},{" "}
+                    {(attachedLocation || draftLocation).lng.toFixed(5)}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-primary btn-compact"
+                    onClick={() => {
+                      const loc = attachedLocation || draftLocation;
+                      if (loc) onAttachLocation?.(loc);
+                      setShowLocationPicker(false);
+                    }}
+                  >
+                    Xác nhận vị trí
+                  </button>
+                </>
+              ) : (
+                <span className="map-hint">Nhấn vào bản đồ hoặc tìm địa điểm để gắn vị trí.</span>
+              )}
+            </div>
+          </div>
+        )}
 
         <button
           type="submit"

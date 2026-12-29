@@ -384,14 +384,14 @@ button {
 .social-layout {
   flex: 1;
   width: 100%;
-  max-width: 1360px;
+  max-width: 1420px;
   margin: 0 auto;
   padding: var(--space-5) var(--space-4) var(--space-8);
   display: grid;
-  grid-template-columns: 260px minmax(0, var(--feed-max-width)) 280px;
+  grid-template-columns: 240px minmax(0, var(--feed-max-width)) 350px;
   justify-content: space-between;
   align-items: start;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
 .sidebar {
@@ -1879,7 +1879,8 @@ button {
     grid-template-columns: 220px minmax(0, 1fr);
   }
   .sidebar-right {
-    display: none;
+    grid-column: 2;
+    position: static;
   }
 }
 
@@ -1903,6 +1904,9 @@ button {
   }
   .sidebar-left {
     display: none;
+  }
+  .sidebar-right {
+    grid-column: 1;
   }
   .profile-body-grid {
     grid-template-columns: 1fr;
@@ -2212,6 +2216,54 @@ button {
 .map-container .mapboxgl-ctrl-geocoder--input {
   height: 38px;
   font-size: 13.5px;
+}
+/* Map gọn trong sidebar bên phải */
+.sidebar-map-panel {
+  padding: var(--space-3);
+}
+.sidebar-map-panel .map-container {
+  height: 270px;
+}
+.sidebar-map-panel .mapboxgl-ctrl-geocoder {
+  min-width: 0;
+  width: 210px;
+}
+.sidebar-map-panel .map-selected {
+  flex-direction: column;
+  align-items: stretch;
+}
+.sidebar-map-panel .map-use-btn {
+  width: 100%;
+}
+
+/* Map check-in nhúng trực tiếp trong khung đăng bài */
+.composer-map-box {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+  animation: panelReveal 0.2s ease;
+}
+.composer-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: 13.5px;
+  color: var(--color-ink);
+}
+.composer-map-box .map-container {
+  height: 250px;
+}
+.composer-map-foot {
+  margin-top: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 .map-panel-footer {
   margin-top: var(--space-3);

@@ -29,8 +29,8 @@ function App() {
   // Conditional Rendering: ẩn/hiện Form đăng bài và lọc bài đã thích
   const [showForm, setShowForm] = useState(true);
   const [likedOnly, setLikedOnly] = useState(false);
-  // Bản đồ: ẩn/hiện, vị trí đang chọn và vị trí gắn vào bài đăng tiếp theo
-  const [showMap, setShowMap] = useState(false);
+  // Bản đồ ở sidebar phải: mặc định mở, có thể ẩn/hiện để kiểm tra cleanup
+  const [showMap, setShowMap] = useState(true);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [postLocation, setPostLocation] = useState(null);
   // State cho GET (tải bài viết) và POST (gửi bài viết)
@@ -82,7 +82,7 @@ function App() {
   }
 
   // POST bài viết khi người dùng submit; trả về true nếu thành công để Form tự reset
-  async function handleAddPost({ author, content, tag, image, imageAlt }) {
+  async function handleAddPost({ author, content, tag, image, imageAlt, location }) {
     try {
       setSending(true);
       setSendError("");
@@ -99,7 +99,7 @@ function App() {
         userReaction: null,
         comments: [],
         // Vị trí đính kèm chỉ nằm trong React State (JSONPlaceholder không lưu)
-        location: postLocation,
+        location: location ?? postLocation,
       };
       setPosts((prev) => [localPost, ...prev]);
       setPostLocation(null);
@@ -486,66 +486,6 @@ function App() {
               </div>
             </section>
 
-            {/* showMap = false thì MapView unmount, cleanup gọi map.remove() */}
-            {showMap && (
-              <section className="map-panel" aria-label="Bản đồ cộng đồng">
-                <div className="map-panel-header">
-                  <div className="map-panel-title-group">
-                    <span className="map-pin-badge" aria-hidden="true">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                        <circle cx="12" cy="10" r="3" />
-                      </svg>
-                    </span>
-                    <div>
-                      <h2>Bản đồ cộng đồng Letters Social Mini</h2>
-                      <span className="map-panel-subtitle">
-                        TP. Hồ Chí Minh · Tìm địa điểm hoặc nhấn trực tiếp để check-in
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="map-close-btn"
-                    aria-label="Đóng bản đồ"
-                    title="Ẩn bản đồ"
-                    onClick={() => setShowMap(false)}
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true">
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg>
-                  </button>
-                </div>
-
-                <MapView onLocationChange={setSelectedLocation} />
-
-                <div className="map-panel-footer">
-                  {selectedLocation ? (
-                    <div className="map-selected">
-                      <p className="map-coords-pill">
-                        <span className="map-coords-dot" aria-hidden="true" />
-                        Đã chọn: {selectedLocation.lat.toFixed(5)},{" "}
-                        {selectedLocation.lng.toFixed(5)}
-                      </p>
-                      <button
-                        type="button"
-                        className="btn-primary map-use-btn"
-                        onClick={() => {
-                          setPostLocation(selectedLocation);
-                          setShowForm(true);
-                        }}
-                      >
-                        Sử dụng vị trí này cho bài đăng
-                      </button>
-                    </div>
-                  ) : (
-                    <p className="map-hint">Nhấn vào bản đồ để chọn vị trí.</p>
-                  )}
-                </div>
-              </section>
-            )}
-
             {postLocation && (
               <div className="api-status location-attached" role="status">
                 <span>
@@ -572,9 +512,11 @@ function App() {
                 onAddPost={handleAddPost}
                 sending={sending}
                 attachedLocation={postLocation}
+                onAttachLocation={(loc) => {
+                  setSelectedLocation(loc);
+                  setPostLocation(loc);
+                }}
                 onClearLocation={() => setPostLocation(null)}
-                onToggleMap={() => setShowMap((v) => !v)}
-                showMap={showMap}
               />
             )}
 
@@ -706,27 +648,67 @@ function App() {
             )}
           </main>
 
-          {/* Right Community Rail */}
-          <aside className="sidebar sidebar-right" aria-label="Thông tin cộng đồng">
-            <div className="sidebar-section">
-              <h2 className="sidebar-heading">Hoạt động</h2>
-              <div className="stats-grid stats-grid-3">
-                <div className="stat-tile">
-                  <span className="stat-value">{posts.length}</span>
-                  <span className="stat-label">Bài viết</span>
+          {/* Right Community Rail — chứa Bản đồ Mapbox + Hoạt động + Bạn bè */}
+          <aside className="sidebar sidebar-right" aria-label="Bản đồ và thông tin cộng đồng">
+            {/* showMap = false thì MapView unmount, cleanup gọi map.remove() */}
+            {showMap ? (
+              <section className="map-panel sidebar-map-panel" aria-label="Bản đồ cộng đồng">
+                <div className="map-panel-header">
+                  <div className="map-panel-title-group">
+                    <span className="map-pin-badge" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                        <circle cx="12" cy="10" r="3" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h2>Bản đồ cộng đồng Letters Social Mini</h2>
+                      <span className="map-panel-subtitle">
+                        TP. Hồ Chí Minh · Mapbox
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="map-close-btn"
+                    aria-label="Đóng bản đồ"
+                    title="Ẩn bản đồ"
+                    onClick={() => setShowMap(false)}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
                 </div>
-                <div className="stat-tile">
-                  <span className="stat-value">{totalReactions}</span>
-                  <span className="stat-label">Cảm xúc</span>
-                </div>
-                <div className="stat-tile">
-                  <span className="stat-value">{locationCount}</span>
-                  <span className="stat-label">Check-in</span>
-                </div>
-              </div>
-            </div>
 
-            {!showMap && (
+                <MapView onLocationChange={setSelectedLocation} />
+
+                <div className="map-panel-footer">
+                  {selectedLocation ? (
+                    <div className="map-selected">
+                      <p className="map-coords-pill">
+                        <span className="map-coords-dot" aria-hidden="true" />
+                        Đã chọn: {selectedLocation.lat.toFixed(5)},{" "}
+                        {selectedLocation.lng.toFixed(5)}
+                      </p>
+                      <button
+                        type="button"
+                        className="btn-primary map-use-btn"
+                        onClick={() => {
+                          setPostLocation(selectedLocation);
+                          setShowForm(true);
+                        }}
+                      >
+                        Sử dụng vị trí này cho bài đăng
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="map-hint">Nhấn vào bản đồ để chọn vị trí.</p>
+                  )}
+                </div>
+              </section>
+            ) : (
               <div className="sidebar-section map-promo-card">
                 <div className="map-promo-visual" aria-hidden="true">
                   <span className="map-promo-pin">
@@ -748,6 +730,24 @@ function App() {
                 </button>
               </div>
             )}
+
+            <div className="sidebar-section">
+              <h2 className="sidebar-heading">Hoạt động</h2>
+              <div className="stats-grid stats-grid-3">
+                <div className="stat-tile">
+                  <span className="stat-value">{posts.length}</span>
+                  <span className="stat-label">Bài viết</span>
+                </div>
+                <div className="stat-tile">
+                  <span className="stat-value">{totalReactions}</span>
+                  <span className="stat-label">Cảm xúc</span>
+                </div>
+                <div className="stat-tile">
+                  <span className="stat-value">{locationCount}</span>
+                  <span className="stat-label">Check-in</span>
+                </div>
+              </div>
+            </div>
 
             <div className="sidebar-section">
               <h2 className="sidebar-heading">
