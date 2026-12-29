@@ -3,15 +3,18 @@ import { useState } from "react";
 function Footer() {
   const [feedback, setFeedback] = useState("");
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
 
   // Form góp ý đơn giản: kiểm tra rỗng rồi hiển thị lời cảm ơn
   function handleSubmit(event) {
     event.preventDefault();
     const clean = feedback.trim();
     if (!clean) {
+      setIsError(true);
       setMessage("Vui lòng nhập nội dung góp ý.");
       return;
     }
+    setIsError(false);
     setMessage("Cảm ơn bạn đã góp ý!");
     setFeedback("");
   }
@@ -19,7 +22,14 @@ function Footer() {
   return (
     <footer className="site-footer">
       <div className="footer-inner">
-        <span>© 2026 Letters Social Mini · Bảng tin lớp Ứng dụng Web</span>
+        <div className="footer-brand">
+          <span className="footer-logo" aria-hidden="true">L</span>
+          <div>
+            <strong>Letters Social Mini 4.1</strong>
+            <span>© 2026 · Môn Ứng dụng Web · Mapbox + REST API</span>
+          </div>
+        </div>
+
         <form className="footer-feedback" onSubmit={handleSubmit} noValidate>
           <label htmlFor="footer-feedback-input" className="sr-only">
             Góp ý
@@ -35,15 +45,22 @@ function Footer() {
               if (message) setMessage("");
             }}
           />
-          <button type="submit" className="btn-secondary">Gửi góp ý</button>
+          <button type="submit" className="btn-primary footer-submit-btn">
+            Gửi góp ý
+          </button>
         </form>
+
         <div className="footer-links">
           <a href="#main-feed">Lên đầu bảng tin</a>
           <a href="#composer-content">Viết bài mới</a>
         </div>
       </div>
+
       {message && (
-        <p className="footer-feedback-msg" role="status">
+        <p
+          className={`footer-feedback-msg ${isError ? "is-error" : ""}`}
+          role={isError ? "alert" : "status"}
+        >
           {message}
         </p>
       )}

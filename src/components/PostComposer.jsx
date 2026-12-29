@@ -100,7 +100,17 @@ const POST_TYPES = [
 const MAX_LENGTH = 500;
 const MAX_IMAGE_SIZE_MB = 10;
 
-function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost, sending = false }) {
+function PostComposer({
+  currentUser,
+  userAvatar,
+  onChangeUser,
+  onAddPost,
+  sending = false,
+  attachedLocation = null,
+  onClearLocation,
+  onToggleMap,
+  showMap = false,
+}) {
   const [content, setContent] = useState("");
   const [selectedTag, setSelectedTag] = useState("Chia sẻ");
   const [imagePreview, setImagePreview] = useState(null);
@@ -231,6 +241,25 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost, sendin
                   Chủ đề: {activeType.label}
                 </span>
               )}
+              {attachedLocation && (
+                <span className="composer-meta-pill composer-location-pill">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                  {attachedLocation.lat.toFixed(4)}, {attachedLocation.lng.toFixed(4)}
+                  {onClearLocation && (
+                    <button
+                      type="button"
+                      className="composer-pill-clear"
+                      aria-label="Bỏ vị trí đính kèm"
+                      onClick={onClearLocation}
+                    >
+                      ×
+                    </button>
+                  )}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -340,6 +369,26 @@ function PostComposer({ currentUser, userAvatar, onChangeUser, onAddPost, sendin
                 {imagePreview ? "Đổi ảnh" : "Ảnh"}
               </span>
             </button>
+
+            {onToggleMap && (
+              <button
+                type="button"
+                className={`addon-icon-btn ${showMap || attachedLocation ? "is-active" : ""}`}
+                style={{
+                  "--addon-color": "#E63946",
+                  "--addon-bg": "#FEE2E2",
+                }}
+                aria-label={showMap ? "Ẩn bản đồ check-in" : "Check-in vị trí trên bản đồ"}
+                title="Check-in vị trí"
+                onClick={onToggleMap}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                <span className="addon-tooltip">Check-in</span>
+              </button>
+            )}
 
             <span className="addon-divider" aria-hidden="true" />
 

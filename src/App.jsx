@@ -167,6 +167,16 @@ function App() {
     setActiveView("feed");
   }
 
+  function handleToggleMap() {
+    setActiveView("feed");
+    setShowMap((v) => !v);
+  }
+
+  function handleOpenComposer() {
+    setActiveView("feed");
+    setShowForm(true);
+  }
+
   function handleSearchChange(value) {
     setSearchQuery(value);
     if (value.trim() && activeView === "profile") {
@@ -215,9 +225,10 @@ function App() {
     return result;
   }, [posts, activeTab, searchQuery, selectedTopic, likedOnly]);
 
-  // Đếm số bài lấy từ API và số bài cục bộ
+  // Đếm số bài lấy từ API, bài cục bộ và bài có đính kèm vị trí
   const apiCount = posts.filter((post) => String(post.id).startsWith("api-")).length;
   const localCount = posts.length - apiCount;
+  const locationCount = posts.filter((post) => Boolean(post.location)).length;
 
   const totalReactions = useMemo(
     () => posts.reduce((sum, post) => sum + getTotalReactions(post.reactions), 0),
@@ -258,7 +269,10 @@ function App() {
       <Header
         activeView={activeView}
         activeTab={activeTab}
+        showMap={showMap}
         onSelectTab={handleSelectTab}
+        onToggleMap={handleToggleMap}
+        onOpenComposer={handleOpenComposer}
         onOpenProfile={() => setActiveView("profile")}
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
@@ -301,7 +315,7 @@ function App() {
                 <li>
                   <button
                     type="button"
-                    className={`sidebar-btn ${activeTab === "all" ? "is-active" : ""}`}
+                    className={`sidebar-btn ${activeTab === "all" && !showMap ? "is-active" : ""}`}
                     onClick={() => handleSelectTab("all")}
                   >
                     <span className="sidebar-icon" aria-hidden="true">
@@ -320,6 +334,31 @@ function App() {
                       </svg>
                     </span>
                     Bảng tin chính
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className={`sidebar-btn ${showMap ? "is-active" : ""}`}
+                    onClick={handleToggleMap}
+                  >
+                    <span className="sidebar-icon sidebar-icon-pin" aria-hidden="true">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                        <circle cx="12" cy="10" r="3" />
+                      </svg>
+                    </span>
+                    Bản đồ cộng đồng
+                    {showMap && <span className="sidebar-live-dot" aria-hidden="true" />}
                   </button>
                 </li>
                 <li>
@@ -372,71 +411,147 @@ function App() {
             </div>
 
             <div className="sidebar-section">
-              <h2 className="sidebar-heading">Lớp học</h2>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: "13.5px",
-                  color: "var(--color-ink-muted)",
-                }}
-              >
-                Bảng tin lớp Ứng dụng Web — nơi chia sẻ tiến độ học React và trao đổi nhanh giữa các thành viên.
+              <h2 className="sidebar-heading">Lớp Ứng dụng Web</h2>
+              <p className="sidebar-desc">
+                Letters Social Mini 4.1 — kết nối REST API và bản đồ Mapbox GL JS.
               </p>
+              <div className="sidebar-sync-pills">
+                <span className="sync-pill">{apiCount} bài API</span>
+                <span className="sync-pill">{localCount} bài cục bộ</span>
+              </div>
             </div>
           </aside>
 
           {/* Center News Feed Column */}
           <main id="main-feed" className="feed-column">
-            <div className="main-toolbar">
-              {/* ? : chọn nhãn nút; && quyết định có render Form hay không */}
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setShowForm((v) => !v)}
-              >
-                {showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setShowMap((v) => !v)}
-              >
-                {showMap ? "Ẩn bản đồ" : "Hiện bản đồ"}
-              </button>
-            </div>
+            {/* Facebook-style Quick Status Dock & Action Toolbar */}
+            <section className="quick-dock" aria-label="Thanh thao tác nhanh">
+              <div className="quick-dock-top">
+                <Avatar name={profile.name} src={profile.avatar} />
+                <button
+                  type="button"
+                  className="quick-dock-prompt"
+                  onClick={() => setShowForm((v) => !v)}
+                >
+                  {showForm
+                    ? "Đang mở khung soạn bài viết..."
+                    : `${profile.name} ơi, bạn đang nghĩ gì thế?`}
+                </button>
+              </div>
+              <div className="quick-dock-actions">
+                {/* ? : chọn nhãn nút; && quyết định có render Form hay không */}
+                <button
+                  type="button"
+                  className={`dock-action-btn ${showForm ? "is-active-blue" : ""}`}
+                  onClick={() => setShowForm((v) => !v)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                  <span>{showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`dock-action-btn ${showMap ? "is-active-pin" : ""}`}
+                  onClick={() => setShowMap((v) => !v)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                  <span>{showMap ? "Ẩn bản đồ" : "Hiện bản đồ"}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`dock-action-btn ${!showFeed ? "is-active-muted" : ""}`}
+                  onClick={() => setShowFeed((prev) => !prev)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    {showFeed ? (
+                      <>
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </>
+                    ) : (
+                      <>
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </>
+                    )}
+                  </svg>
+                  <span>{showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}</span>
+                </button>
+              </div>
+            </section>
 
             {/* showMap = false thì MapView unmount, cleanup gọi map.remove() */}
             {showMap && (
-              <section className="map-panel">
-                <h2>Bản đồ cộng đồng Letters Social Mini</h2>
-                <MapView onLocationChange={setSelectedLocation} />
-                {selectedLocation ? (
-                  <div className="map-selected">
-                    <p>
-                      Đã chọn: {selectedLocation.lat.toFixed(5)},{" "}
-                      {selectedLocation.lng.toFixed(5)}
-                    </p>
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={() => {
-                        setPostLocation(selectedLocation);
-                        setShowForm(true);
-                      }}
-                    >
-                      Sử dụng vị trí này cho bài đăng
-                    </button>
+              <section className="map-panel" aria-label="Bản đồ cộng đồng">
+                <div className="map-panel-header">
+                  <div className="map-panel-title-group">
+                    <span className="map-pin-badge" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                        <circle cx="12" cy="10" r="3" />
+                      </svg>
+                    </span>
+                    <div>
+                      <h2>Bản đồ cộng đồng Letters Social Mini</h2>
+                      <span className="map-panel-subtitle">
+                        TP. Hồ Chí Minh · Tìm địa điểm hoặc nhấn trực tiếp để check-in
+                      </span>
+                    </div>
                   </div>
-                ) : (
-                  <p>Nhấn vào bản đồ để chọn vị trí.</p>
-                )}
+                  <button
+                    type="button"
+                    className="map-close-btn"
+                    aria-label="Đóng bản đồ"
+                    title="Ẩn bản đồ"
+                    onClick={() => setShowMap(false)}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true">
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+
+                <MapView onLocationChange={setSelectedLocation} />
+
+                <div className="map-panel-footer">
+                  {selectedLocation ? (
+                    <div className="map-selected">
+                      <p className="map-coords-pill">
+                        <span className="map-coords-dot" aria-hidden="true" />
+                        Đã chọn: {selectedLocation.lat.toFixed(5)},{" "}
+                        {selectedLocation.lng.toFixed(5)}
+                      </p>
+                      <button
+                        type="button"
+                        className="btn-primary map-use-btn"
+                        onClick={() => {
+                          setPostLocation(selectedLocation);
+                          setShowForm(true);
+                        }}
+                      >
+                        Sử dụng vị trí này cho bài đăng
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="map-hint">Nhấn vào bản đồ để chọn vị trí.</p>
+                  )}
+                </div>
               </section>
             )}
 
             {postLocation && (
-              <p className="api-status location-attached">
-                📍 Bài đăng tiếp theo sẽ gắn vị trí {postLocation.lat.toFixed(5)},{" "}
-                {postLocation.lng.toFixed(5)}
+              <div className="api-status location-attached" role="status">
+                <span>
+                  📍 Bài đăng tiếp theo sẽ gắn vị trí {postLocation.lat.toFixed(5)},{" "}
+                  {postLocation.lng.toFixed(5)}
+                </span>
                 <button
                   type="button"
                   className="post-more-btn"
@@ -444,91 +559,116 @@ function App() {
                 >
                   Bỏ vị trí
                 </button>
-              </p>
+              </div>
             )}
 
             {showForm && (
-            <PostComposer
-              currentUser={profile.name}
-              userAvatar={profile.avatar}
-              onChangeUser={(nextName) =>
-                setProfile((prev) => ({ ...prev, name: nextName }))
-              }
-              onAddPost={handleAddPost}
-              sending={sending}
-            />
+              <PostComposer
+                currentUser={profile.name}
+                userAvatar={profile.avatar}
+                onChangeUser={(nextName) =>
+                  setProfile((prev) => ({ ...prev, name: nextName }))
+                }
+                onAddPost={handleAddPost}
+                sending={sending}
+                attachedLocation={postLocation}
+                onClearLocation={() => setPostLocation(null)}
+                onToggleMap={() => setShowMap((v) => !v)}
+                showMap={showMap}
+              />
             )}
 
-            {sending && <p className="api-status" role="status">Đang gửi bài viết...</p>}
+            {sending && (
+              <p className="api-status" role="status">
+                Đang gửi bài viết...
+              </p>
+            )}
             {sendError && (
               <p className="api-status api-error" role="alert">
                 {sendError}. Nội dung vẫn được giữ, hãy thử lại.
               </p>
             )}
 
-            <div className="feed-toolbar">
-              <h1 className="feed-title">
-                Bảng tin
-                <span className="feed-count-badge">
-                  {filteredPosts.length} bài viết
-                </span>
-              </h1>
+            {/* Unified Feed Control & Filter Bar */}
+            <section className="feed-control-bar" aria-label="Bộ lọc và điều khiển bảng tin">
+              <div className="feed-control-top">
+                <div className="feed-title-wrap">
+                  <h1 className="feed-title">Bảng tin</h1>
+                  <span className="feed-count-badge">
+                    Đang hiển thị {filteredPosts.length}/{posts.length} bài viết
+                  </span>
+                </div>
 
-              <div className="feed-toolbar-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={handleReload}
-                  disabled={reloading || loading}
-                >
-                  {reloading ? "Đang tải lại..." : "Tải lại từ API"}
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setShowFeed((prev) => !prev)}
-                >
-                  {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
-                </button>
+                <div className="feed-toolbar-actions">
+                  <button
+                    type="button"
+                    className="btn-secondary btn-compact"
+                    onClick={handleReload}
+                    disabled={reloading || loading}
+                  >
+                    <svg
+                      className={reloading ? "icon-spin" : ""}
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="23 4 23 10 17 10" />
+                      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                    </svg>
+                    {reloading ? "Đang tải lại..." : "Tải lại từ API"}
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div className="feed-filters">
-              <label htmlFor="topic-filter">Chủ đề:</label>
-              <select
-                id="topic-filter"
-                value={selectedTopic}
-                onChange={(e) => setSelectedTopic(e.target.value)}
-              >
-                {TOPICS.map((topic) => (
-                  <option key={topic}>{topic}</option>
-                ))}
-              </select>
-              <label className="liked-only-label">
-                <input
-                  type="checkbox"
-                  checked={likedOnly}
-                  onChange={(e) => setLikedOnly(e.target.checked)}
-                />
-                Chỉ xem bài đã thích
-              </label>
-              {/* Chỉ hiện nút Xóa bộ lọc khi có ít nhất một bộ lọc đang bật */}
-              {hasActiveFilter && (
-                <button type="button" className="btn-secondary" onClick={handleClearFilters}>
-                  Xóa bộ lọc
-                </button>
-              )}
-              <span className="feed-visible-count">
-                Đang hiển thị {filteredPosts.length}/{posts.length} bài viết
-              </span>
-              {!loading && (
-                <span className="feed-source-count">
-                  {apiCount > 0
-                    ? `${apiCount} bài từ API · ${localCount} bài cục bộ`
-                    : `${localCount} bài cục bộ (chưa có bài từ API)`}
-                </span>
-              )}
-            </div>
+              <div className="feed-filters">
+                <div className="filter-group">
+                  <label htmlFor="topic-filter">Chủ đề:</label>
+                  <select
+                    id="topic-filter"
+                    value={selectedTopic}
+                    onChange={(e) => setSelectedTopic(e.target.value)}
+                  >
+                    {TOPICS.map((topic) => (
+                      <option key={topic}>{topic}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <label className={`liked-only-label ${likedOnly ? "is-checked" : ""}`}>
+                  <input
+                    type="checkbox"
+                    checked={likedOnly}
+                    onChange={(e) => setLikedOnly(e.target.checked)}
+                  />
+                  Chỉ xem bài đã thích
+                </label>
+
+                {/* Chỉ hiện nút Xóa bộ lọc khi có ít nhất một bộ lọc đang bật */}
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    className="btn-clear-filter"
+                    onClick={handleClearFilters}
+                  >
+                    Xóa bộ lọc
+                  </button>
+                )}
+
+                {!loading && (
+                  <span className="feed-source-count">
+                    {apiCount > 0
+                      ? `${apiCount} bài từ API · ${localCount} bài cục bộ`
+                      : `${localCount} bài cục bộ (chưa có bài từ API)`}
+                  </span>
+                )}
+              </div>
+            </section>
 
             {loading && (
               <p className="api-status" role="status">Đang tải bài viết từ API...</p>
@@ -570,7 +710,7 @@ function App() {
           <aside className="sidebar sidebar-right" aria-label="Thông tin cộng đồng">
             <div className="sidebar-section">
               <h2 className="sidebar-heading">Hoạt động</h2>
-              <div className="stats-grid">
+              <div className="stats-grid stats-grid-3">
                 <div className="stat-tile">
                   <span className="stat-value">{posts.length}</span>
                   <span className="stat-label">Bài viết</span>
@@ -579,8 +719,35 @@ function App() {
                   <span className="stat-value">{totalReactions}</span>
                   <span className="stat-label">Cảm xúc</span>
                 </div>
+                <div className="stat-tile">
+                  <span className="stat-value">{locationCount}</span>
+                  <span className="stat-label">Check-in</span>
+                </div>
               </div>
             </div>
+
+            {!showMap && (
+              <div className="sidebar-section map-promo-card">
+                <div className="map-promo-visual" aria-hidden="true">
+                  <span className="map-promo-pin">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+                    </svg>
+                  </span>
+                </div>
+                <h2 className="sidebar-heading">Check-in bản đồ</h2>
+                <p className="sidebar-desc">
+                  Chọn địa điểm tại TP.HCM bằng Mapbox để đính kèm vào bài viết mới của bạn.
+                </p>
+                <button
+                  type="button"
+                  className="btn-primary map-promo-btn"
+                  onClick={() => setShowMap(true)}
+                >
+                  Mở bản đồ cộng đồng
+                </button>
+              </div>
+            )}
 
             <div className="sidebar-section">
               <h2 className="sidebar-heading">

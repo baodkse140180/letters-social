@@ -139,9 +139,15 @@ function PostCard({ post, currentUser, userAvatar, onReact, onAddComment }) {
 
       {/* Chỉ hiện khi bài viết có vị trí đính kèm từ bản đồ */}
       {post.location && (
-        <p className="post-location">
-          📍 Có vị trí đính kèm ({post.location.lat.toFixed(5)}, {post.location.lng.toFixed(5)})
-        </p>
+        <div className="post-location-chip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span>
+            Có vị trí đính kèm · {post.location.lat.toFixed(5)}, {post.location.lng.toFixed(5)}
+          </span>
+        </div>
       )}
 
       {post.image && (
