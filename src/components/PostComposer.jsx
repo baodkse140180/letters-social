@@ -110,6 +110,7 @@ function PostComposer({
   attachedLocation = null,
   onAttachLocation,
   onClearLocation,
+  darkMode = false,
 }) {
   const [content, setContent] = useState("");
   const [selectedTag, setSelectedTag] = useState("Chia sẻ");
@@ -438,6 +439,7 @@ function PostComposer({
               </button>
             </div>
             <MapView
+              darkMode={darkMode}
               onLocationChange={(loc) => {
                 setDraftLocation(loc);
                 onAttachLocation?.(loc);

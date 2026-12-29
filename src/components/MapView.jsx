@@ -5,13 +5,16 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import "@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css";
 
 const HCM = [106.7009, 10.7769]; // [longitude, latitude]
+const STYLE_LIGHT = "mapbox://styles/mapbox/streets-v12";
+const STYLE_DARK = "mapbox://styles/mapbox/dark-v11";
 
-function MapView({ onLocationChange }) {
+function MapView({ onLocationChange, darkMode = false }) {
   // useRef lưu DOM container, đối tượng map và marker (không gây re-render)
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
   const callbackRef = useRef(onLocationChange);
+  const initialDarkRef = useRef(darkMode);
   const token = import.meta.env.VITE_MAPBOX_TOKEN;
 
   // Luôn giữ callback mới nhất mà không phải tạo lại bản đồ
@@ -26,7 +29,7 @@ function MapView({ onLocationChange }) {
     const map = new mapboxgl.Map({
       accessToken: token,
       container: containerRef.current,
-      style: "mapbox://styles/mapbox/streets-v12",
+      style: initialDarkRef.current ? STYLE_DARK : STYLE_LIGHT,
       center: HCM,
       zoom: 11,
     });
@@ -44,7 +47,6 @@ function MapView({ onLocationChange }) {
       mapboxgl,
       marker: false,
       placeholder: "Tìm địa điểm...",
-      // Ưu tiên kết quả tiếng Việt, trong Việt Nam, gần TP.HCM
       language: "vi",
       countries: "vn",
       proximity: { longitude: HCM[0], latitude: HCM[1] },
@@ -73,11 +75,25 @@ function MapView({ onLocationChange }) {
     };
   }, [token]);
 
+  // Đồng bộ giao diện bản đồ sáng / tối mượt mà không cần hủy map
+  useEffect(() => {
+    if (!mapRef.current) return;
+    mapRef.current.setStyle(darkMode ? STYLE_DARK : STYLE_LIGHT);
+  }, [darkMode]);
+
   if (!token) {
-    return <p role="alert" className="map-alert">Chưa cấu hình VITE_MAPBOX_TOKEN.</p>;
+    return (
+      <p role="alert" className="map-alert">
+        Chưa cấu hình VITE_MAPBOX_TOKEN.
+      </p>
+    );
   }
   return (
-    <div ref={containerRef} className="map-container" aria-label="Bản đồ chọn vị trí" />
+    <div
+      ref={containerRef}
+      className="map-container"
+      aria-label="Bản đồ chọn vị trí"
+    />
   );
 }
 
