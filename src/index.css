@@ -3374,3 +3374,251 @@ html[data-theme="dark"] .mapboxgl-ctrl-geocoder .suggestions > li > a:hover {
     height: 102px;
   }
 }
+
+
+/* ============================================================================
+   BUỔI 10: REACT ROUTER SPA (Navigation, Pages, Developer About, Help)
+   ============================================================================ */
+.fb-center-nav-5 {
+  grid-template-columns: repeat(5, minmax(0, 96px));
+}
+
+.fb-rail-item {
+  text-decoration: none;
+}
+
+.fb-story-create {
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--fb-card);
+  border-bottom: 1px solid var(--color-border);
+  justify-content: center;
+}
+
+.nav-link {
+  color: var(--fb-text-secondary);
+  text-decoration: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-link:hover {
+  background: var(--fb-elevated);
+  color: var(--fb-text);
+}
+
+.nav-link.active {
+  background: var(--fb-blue);
+  color: #ffffff;
+}
+
+.card,
+.page-card-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card {
+  background: var(--fb-card);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: var(--fb-shadow);
+}
+
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.page-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--fb-text);
+}
+
+.page-subheading {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--fb-text-secondary);
+}
+
+.page-map-panel .map-container {
+  height: 420px;
+}
+
+/* Developer Profile / About Page */
+.dev-hero-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.dev-cover {
+  height: 128px;
+  background:
+    radial-gradient(circle at 18% 40%, rgba(255, 255, 255, 0.25), transparent 45%),
+    linear-gradient(135deg, #0866ff 0%, #0ea5e9 55%, #10b981 100%);
+}
+
+.dev-identity {
+  padding: 0 22px 22px;
+}
+
+.dev-avatar-wrap {
+  margin-top: -54px;
+  margin-bottom: 12px;
+}
+
+.dev-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--fb-blue-soft);
+  color: var(--fb-blue);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dev-bio {
+  margin: 8px 0 12px;
+  font-size: 14.5px;
+  color: var(--fb-text-secondary);
+}
+
+.dev-meta-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--fb-text);
+  margin-bottom: 14px;
+}
+
+.dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dev-actions a {
+  text-decoration: none;
+}
+
+.about-card h2,
+.about-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  color: var(--fb-text);
+}
+
+.about-card h2 {
+  font-size: 18px;
+}
+
+.about-card h3 {
+  font-size: 15px;
+  margin-top: 6px;
+}
+
+.about-card p {
+  margin: 0;
+  color: var(--fb-text-secondary);
+}
+
+.about-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--fb-text);
+}
+
+.tech-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tech-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--fb-elevated);
+  color: var(--fb-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Help Page FAQ */
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.faq-item {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--fb-elevated);
+}
+
+.faq-item h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--fb-text);
+}
+
+.faq-item p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--fb-text-secondary);
+}
+
+.profile-route-main {
+  flex: 1;
+}
+
+.empty-state a.btn-primary,
+.page-header-row a.btn-secondary {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 600px) {
+  .nav {
+    justify-content: flex-start;
+    padding: 8px 12px;
+  }
+  .nav-link {
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+  .page-map-panel .map-container {
+    height: 300px;
+  }
+}

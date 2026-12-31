@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { Link, NavLink } from "react-router-dom";
 import Avatar from "./Avatar";
 
 const NAV_ITEMS = [
   {
-    id: "all",
+    to: "/",
     label: "Trang chủ",
+    end: true,
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 3.172 3 10.5V20a1 1 0 0 0 1 1h5.5v-6.5h5V21H20a1 1 0 0 0 1-1v-9.5l-9-7.328z" />
@@ -12,7 +14,17 @@ const NAV_ITEMS = [
     ),
   },
   {
-    id: "map",
+    to: "/create",
+    label: "Đăng bài",
+    icon: (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+      </svg>
+    ),
+  },
+  {
+    to: "/map",
     label: "Bản đồ",
     icon: (
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -22,35 +34,31 @@ const NAV_ITEMS = [
     ),
   },
   {
-    id: "popular",
-    label: "Nổi bật",
+    to: "/profile",
+    label: "Hồ sơ",
     icon: (
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
       </svg>
     ),
   },
   {
-    id: "liked",
-    label: "Đã thích",
+    to: "/about",
+    label: "Giới thiệu",
     icon: (
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
       </svg>
     ),
   },
 ];
 
 function Header({
-  activeView,
-  activeTab,
-  showMap,
   darkMode,
   onToggleDarkMode,
-  onSelectTab,
-  onToggleMap,
-  onOpenComposer,
-  onOpenProfile,
   searchQuery,
   onSearchChange,
   currentUser,
@@ -59,38 +67,21 @@ function Header({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  function handleNavClick(tabId) {
-    if (tabId === "map") {
-      onToggleMap();
-    } else {
-      onSelectTab(tabId);
-    }
-    setMobileMenuOpen(false);
-  }
-
-  function handleProfileClick() {
-    onOpenProfile();
-    setMobileMenuOpen(false);
-  }
-
   return (
     <header className="topbar fb-topbar">
       <div className="topbar-inner fb-topbar-inner">
         {/* Left: Facebook Circle Logo + Search Pill */}
         <div className="topbar-left">
-          <a
-            href="#main-feed"
+          <Link
+            to="/"
             className="fb-logo-link"
             aria-label="Letters Social - Trang chủ"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick("all");
-            }}
+            onClick={() => setMobileMenuOpen(false)}
           >
             <span className="fb-logo-circle" aria-hidden="true">
               f
             </span>
-          </a>
+          </Link>
 
           <div className="search-box fb-search-box">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -111,46 +102,39 @@ function Header({
           </div>
         </div>
 
-        {/* Center: Iconic Facebook Wide Icon Tabs */}
-        <nav className="topbar-nav fb-center-nav" aria-label="Điều hướng chính">
-          {NAV_ITEMS.map((item) => {
-            const isActive =
-              item.id === "map"
-                ? activeView === "feed" && showMap
-                : activeView === "feed" && activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`fb-nav-tab ${isActive ? "is-active" : ""}`}
-                aria-current={isActive ? "page" : undefined}
-                aria-label={item.label}
-                title={item.label}
-                onClick={() => handleNavClick(item.id)}
-              >
-                {item.icon}
-              </button>
-            );
-          })}
+        {/* Center: Iconic Facebook Wide NavLink Tabs */}
+        <nav className="topbar-nav fb-center-nav fb-center-nav-5" aria-label="Thanh biểu tượng chính">
+          {NAV_ITEMS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `fb-nav-tab ${isActive ? "is-active" : ""}`
+              }
+              aria-label={item.label}
+              title={item.label}
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {item.icon}
+            </NavLink>
+          ))}
         </nav>
 
         {/* Right: Classic Facebook Circular Action Buttons + Avatar */}
         <div className="topbar-right fb-right-actions">
-          <button
-            type="button"
+          <Link
+            to="/create"
             className="fb-circle-btn"
             aria-label="Tạo bài viết mới"
-            title="Tạo bài viết"
-            onClick={() => {
-              onOpenComposer();
-              setMobileMenuOpen(false);
-            }}
+            title="Đăng bài"
+            onClick={() => setMobileMenuOpen(false)}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-          </button>
+          </Link>
 
           <button
             type="button"
@@ -178,12 +162,12 @@ function Header({
             )}
           </button>
 
-          <button
-            type="button"
+          <Link
+            to="/"
             className="fb-circle-btn fb-badge-btn"
             aria-label="Thông báo bài viết"
             title={`${postCount} bài viết trên bảng tin`}
-            onClick={() => handleNavClick("all")}
+            onClick={() => setMobileMenuOpen(false)}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm6.5-6v-5a6.5 6.5 0 0 0-5-6.32V4a1.5 1.5 0 0 0-3 0v.68A6.5 6.5 0 0 0 5.5 11v5l-1.5 1.5V19h16v-1.5L18.5 16z" />
@@ -191,18 +175,19 @@ function Header({
             <span className="fb-notif-badge" aria-hidden="true">
               {Math.min(postCount, 9)}
             </span>
-          </button>
+          </Link>
 
-          <button
-            type="button"
-            className={`fb-avatar-btn ${activeView === "profile" ? "is-active" : ""}`}
-            aria-current={activeView === "profile" ? "page" : undefined}
+          <NavLink
+            to="/profile"
+            className={({ isActive }) =>
+              `fb-avatar-btn ${isActive ? "is-active" : ""}`
+            }
             aria-label={`Trang cá nhân của ${currentUser}`}
             title={currentUser}
-            onClick={handleProfileClick}
+            onClick={() => setMobileMenuOpen(false)}
           >
             <Avatar name={currentUser} size="sm" src={userAvatar} />
-          </button>
+          </NavLink>
 
           <button
             type="button"
@@ -254,25 +239,32 @@ function Header({
 
         <nav aria-label="Điều hướng di động">
           <ul className="mobile-nav-list">
-            {NAV_ITEMS.map((item) => {
-              const isActive =
-                item.id === "map"
-                  ? activeView === "feed" && showMap
-                  : activeView === "feed" && activeTab === item.id;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className={`mobile-nav-item ${isActive ? "is-active" : ""}`}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={() => handleNavClick(item.id)}
-                  >
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </button>
-                </li>
-              );
-            })}
+            {NAV_ITEMS.map((item) => (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `mobile-nav-item ${isActive ? "is-active" : ""}`
+                  }
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </NavLink>
+              </li>
+            ))}
+            <li>
+              <NavLink
+                to="/help"
+                className={({ isActive }) =>
+                  `mobile-nav-item ${isActive ? "is-active" : ""}`
+                }
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>❓ Trợ giúp</span>
+              </NavLink>
+            </li>
             <li>
               <button
                 type="button"
@@ -283,17 +275,6 @@ function Header({
                 }}
               >
                 <span>{darkMode ? "☀️ Giao diện sáng" : "🌙 Chế độ tối"}</span>
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className={`mobile-nav-item ${activeView === "profile" ? "is-active" : ""}`}
-                aria-current={activeView === "profile" ? "page" : undefined}
-                onClick={handleProfileClick}
-              >
-                <Avatar name={currentUser} size="sm" src={userAvatar} />
-                <span>Trang cá nhân ({currentUser})</span>
               </button>
             </li>
           </ul>

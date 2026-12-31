@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 function Footer() {
   const [feedback, setFeedback] = useState("");
@@ -51,8 +52,9 @@ function Footer() {
         </form>
 
         <div className="footer-links">
-          <a href="#main-feed">Lên đầu bảng tin</a>
-          <a href="#composer-content">Viết bài mới</a>
+          <Link to="/">Trang chủ</Link>
+          <Link to="/create">Viết bài mới</Link>
+          <Link to="/help">Trợ giúp</Link>
         </div>
       </div>
 
